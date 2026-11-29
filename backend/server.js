@@ -13,18 +13,39 @@ const leaveRoutes = require("./routes/leave");
 const app = express();
 
 // CORS Configuration
-const allowedOrigins = process.env.CLIENT_URL
+const configuredOrigins = process.env.CLIENT_URL
   ? process.env.CLIENT_URL.split(",").map((origin) =>
       origin.trim().replace(/\/+$/, "")
     )
-  : true;
+  : [];
 
-app.use(
-  cors({
-    origin: allowedOrigins,
-    credentials: true,
-  })
-);
+const corsOptions = {
+  origin: (origin, callback) => {
+    // Allow requests with no origin (e.g. curl, mobile apps, Postman)
+    if (!origin) return callback(null, true);
+
+    const normalizedOrigin = origin.replace(/\/+$/, "");
+    const isVercelOrigin = /^https:\/\/[a-zA-Z0-9-]+\.vercel\.app$/.test(normalizedOrigin);
+    const isLocalhost = /^http:\/\/localhost:\d+$/.test(normalizedOrigin);
+
+    if (
+      configuredOrigins.length === 0 ||
+      configuredOrigins.includes(normalizedOrigin) ||
+      isVercelOrigin ||
+      isLocalhost
+    ) {
+      return callback(null, true);
+    }
+
+    return callback(new Error(`CORS blocked for origin: ${origin}`));
+  },
+  credentials: true,
+  methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+  allowedHeaders: ["Content-Type", "Authorization"],
+};
+
+app.use(cors(corsOptions));
+app.options("*", cors(corsOptions));
 app.use(express.json());
 
 // API Routes
