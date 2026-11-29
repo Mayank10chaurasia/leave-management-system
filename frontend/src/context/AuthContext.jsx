@@ -3,9 +3,24 @@ import axios from "axios";
 
 const AuthContext = createContext();
 
-export const API_URL =
-  import.meta.env.VITE_API_URL ||
-  (import.meta.env.DEV ? "http://localhost:5001/api" : "/api");
+const normalizeApiUrl = (rawUrl) => {
+  if (!rawUrl) {
+    return import.meta.env.DEV ? "http://localhost:5001/api" : "/api";
+  }
+  let url = rawUrl.trim().replace(/^["']|["']$/g, "").replace(/\/+$/, "");
+  if (!url) {
+    return import.meta.env.DEV ? "http://localhost:5001/api" : "/api";
+  }
+  if (!url.startsWith("/") && !/^https?:\/\//i.test(url)) {
+    url = `https://${url}`;
+  }
+  if (!url.endsWith("/api")) {
+    url = `${url}/api`;
+  }
+  return url;
+};
+
+export const API_URL = normalizeApiUrl(import.meta.env.VITE_API_URL);
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);

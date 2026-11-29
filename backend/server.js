@@ -14,7 +14,9 @@ const app = express();
 
 // CORS Configuration
 const allowedOrigins = process.env.CLIENT_URL
-  ? process.env.CLIENT_URL.split(",").map((origin) => origin.trim())
+  ? process.env.CLIENT_URL.split(",").map((origin) =>
+      origin.trim().replace(/\/+$/, "")
+    )
   : true;
 
 app.use(
